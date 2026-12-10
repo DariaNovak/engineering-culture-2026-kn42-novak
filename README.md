@@ -26,18 +26,6 @@ codespace on main». Оточення з усім потрібним підні�
 
 ## Запуск
 
-### Windows без `make`
-
-Якщо Codespaces недоступний, ті самі кроки можна виконати вручну в PowerShell:
-
-```powershell
-py -3 -m venv .venv
-.venv\Scripts\python -m pip install -e ".[dev]"
-.venv\Scripts\python -m ruff check .
-.venv\Scripts\python -m pytest
-.venv\Scripts\python -m app
-```
-
 ```bash
 git clone https://github.com/DariaNovak/engineering-culture-2026-kn42-novak.git
 cd engineering-culture-2026-kn42-novak
