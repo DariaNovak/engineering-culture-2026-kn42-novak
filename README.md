@@ -80,6 +80,9 @@ curl -X PATCH http://127.0.0.1:8000/items/1 \
 ## Тести і лінтер
 
 ```bash
+make install
+.venv/bin/pre-commit install
+.venv/bin/pre-commit run --all-files
 make test
 make lint
 ```
