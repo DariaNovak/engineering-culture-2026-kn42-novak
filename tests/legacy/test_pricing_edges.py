@@ -17,7 +17,7 @@ def test_invalid_line_does_not_reduce_valid_total(price, quantity):
 
 def test_nine_units_have_no_bulk_discount():
     items = [{"price": 20, "quantity": 9}]
-    assert calculate_order_total(items, "regular", None, "local") == 181
+    assert calculate_order_total(items, "regular", None, "local") == 180
 
 
 def test_bulk_discount_starts_at_ten_and_precedes_customer_discount():
