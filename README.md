@@ -1,3 +1,5 @@
+[![CI](https://github.com/DariaNovak/engineering-culture-2026-kn42-novak/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DariaNovak/engineering-culture-2026-kn42-novak/actions/workflows/ci.yml)
+
 # Helpdesk кафедри
 
 Сервіс для заявок у helpdesk кафедри. Студент або викладач описує проблему:
