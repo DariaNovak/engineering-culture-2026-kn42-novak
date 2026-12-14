@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Забрати код
+        uses: actions/checkout@v7
+
+      - name: Підготувати назву образу та опис релізу
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+          version=${GITHUB_REF_NAME#v}
+          awk -v heading="[$version]" '
+            /^## / { show = ($2 == heading); next }
+            /^\[/ { show = 0 }
+            show { print }
+          ' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "У CHANGELOG.md немає опису версії [$version]." >&2
+            exit 1
+          fi
+
+      - name: Увійти в GHCR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Зібрати образ
+        run: make build IMAGE="$IMAGE" TAG="$GITHUB_REF_NAME"
+
+      - name: Опублікувати образ
+        run: docker push "$IMAGE:$GITHUB_REF_NAME"
+
+      - name: Створити GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
