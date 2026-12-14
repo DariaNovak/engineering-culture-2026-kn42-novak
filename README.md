@@ -43,6 +43,7 @@ codespace on main». Оточення з усім потрібним підні�
 ```bash
 git clone https://github.com/DariaNovak/engineering-culture-2026-kn42-novak.git
 cd engineering-culture-2026-kn42-novak
+cp .env.example .env
 make run
 ```
 
@@ -105,14 +106,16 @@ make lint
 
 ## Змінні оточення
 
-Скопіюйте `.env.example` у `.env` і заповніть те, що хочете змінити. Порожнє
-значення означає «взяти значення за замовчуванням із `src/app/config.py`».
+З версії 0.1.1 сервіс не стартує, якщо `APP_ENV` відсутня або порожня.
+Для локального запуску вкажіть `APP_ENV=local` у `.env`, як у `.env.example`.
+Для контейнера v0.1.1 передайте `-e APP_ENV=production` перед назвою образу.
+Для решти змінних порожнє значення вмикає налаштування з `src/app/config.py`.
 Файл `.env` у git не потрапляє.
 
 | Змінна | Що робить | За замовчуванням |
 | --- | --- | --- |
 | `APP_NAME` | назва сервісу в документації API | `Starter Service` |
-| `APP_ENV` | назва оточення: `local`, `staging`, `production` | `local` |
+| `APP_ENV` | назва оточення: `local`, `staging`, `production` | обов'язкова з 0.1.1 |
 | `APP_HOST` | адреса, на якій слухає сервіс | `127.0.0.1` |
 | `APP_PORT` | порт сервісу, змініть, якщо 8000 зайнятий | `8000` |
 | `APP_LOG_LEVEL` | рівень логів | `info` |
