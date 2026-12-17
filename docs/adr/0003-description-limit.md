@@ -3,6 +3,7 @@
 ## Статус
 
 Accepted, 15.12.2026, [реалізація](https://github.com/DariaNovak/engineering-culture-2026-kn42-novak/pull/43).
+Запис рішення — https://github.com/DariaNovak/engineering-culture-2026-kn42-novak/pull/47
 
 ## Контекст
 
