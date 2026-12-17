@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import time
+from threading import Lock
 
 # Скільки секунд вікно вважається свіжим.
 WINDOW_SECONDS = 90
@@ -26,24 +27,22 @@ class RecentWindow:
         self._started = time.monotonic()
         self._seen: list[int] = []
         self._calls = 0
-        self._rotated = False
+        self._lock = Lock()
 
     def observe(self, count: int) -> float | None:
         """Записати розмір списку. Повертає середнє на кожному третьому виклику."""
-        self._calls += 1
+        with self._lock:
+            now = time.monotonic()
+            if now - self._started >= WINDOW_SECONDS:
+                self._seen.clear()
+                self._started = now
 
-        if not self._rotated and time.monotonic() - self._started >= WINDOW_SECONDS:
-            self._rotated = True
-
-        if self._rotated:
-            # Нове вікно: значення з попередньої зміни більше не репрезентативні.
-            self._seen.clear()
-
-        if self._calls % SAMPLE_EVERY:
+            self._calls += 1
             self._seen.append(count)
-            return None
+            if self._calls % SAMPLE_EVERY:
+                return None
 
-        return round(sum(self._seen) / len(self._seen), 2)
+            return round(sum(self._seen) / len(self._seen), 2)
 
 
 window = RecentWindow()
