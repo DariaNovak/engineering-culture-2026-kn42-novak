@@ -1,7 +1,9 @@
+import csv
+from io import StringIO
+
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.reports import build_csv
 from app.storage import storage
 
 client = TestClient(app)
@@ -17,7 +19,21 @@ def test_summary_counts_statuses():
 
 def test_export_contains_every_item():
     storage.clear()
-    output = build_csv(storage.list_all())
+    titles = ['Кабінет, "А"', "Проєктор"]
+    for title in titles:
+        assert client.post("/items", json={"title": title}).status_code == 201
 
-    for item in storage.list_all():
-        assert item.title in output
+    response = client.get("/reports/export.csv")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/csv")
+    rows = csv.DictReader(StringIO(response.text))
+    assert rows.fieldnames == ["id", "title", "status", "created_at"]
+    assert [row["title"] for row in rows] == titles
+
+
+def test_export_does_not_write_files(tmp_path, monkeypatch):
+    storage.clear()
+    monkeypatch.chdir(tmp_path)
+    response = client.get("/reports/export.csv", params={"filename": "../probe.csv"})
+    assert response.status_code == 200
+    assert not list(tmp_path.iterdir())
