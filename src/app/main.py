@@ -1,17 +1,67 @@
-"""HTTP-шар сервісу: чотири ендпойнти і нічого зайвого."""
+"""HTTP-шар Helpdesk."""
 
-from fastapi import FastAPI, HTTPException, Response
+import logging
+from time import perf_counter
+from uuid import uuid4
+
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import PlainTextResponse
 
 from app import __version__
 from app.config import settings
 from app.models import Item, ItemCreate, ItemStatus, ItemUpdate
+from app.observability import Metrics, log_event
 from app.storage import storage
 from app.summary import router as summary_router
 
 app = FastAPI(title=settings.app_name, version=__version__, lifespan=settings.lifespan)
 
-print(f"Стартує {settings.app_name}, оточення {settings.app_env}")
+metrics = Metrics()
 app.include_router(summary_router)
+
+
+@app.middleware("http")
+async def observe(request: Request, call_next) -> Response:
+    request_id = request.state.request_id = uuid4().hex
+    start = perf_counter()
+    status = 500
+    details = {}
+    try:
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request_id
+        status = response.status_code
+        return response
+    except Exception as exc:
+        details["exception"] = type(exc).__name__
+        raise
+    finally:
+        duration_ms = round((perf_counter() - start) * 1000, 3)
+        metrics.record(status, duration_ms)
+        level = (
+            logging.ERROR if status >= 500 else logging.WARNING if status >= 400 else logging.INFO
+        )
+        log_event(
+            "request",
+            level,
+            request_id=request_id,
+            method=request.method,
+            path=request.url.path,
+            status=status,
+            duration_ms=duration_ms,
+            **details,
+        )
+
+
+@app.exception_handler(Exception)
+async def internal_error(request: Request, exc: Exception) -> Response:
+    return PlainTextResponse(
+        "Internal Server Error", status_code=500, headers={"X-Request-ID": request.state.request_id}
+    )
+
+
+@app.get("/metrics")
+async def get_metrics() -> dict:
+    return metrics.snapshot()
 
 
 @app.get("/health")
@@ -35,9 +85,9 @@ def list_items(status: ItemStatus | None = None, sort: str = "created_at") -> li
 
 
 @app.post("/items", response_model=Item, status_code=201)
-def create_item(payload: ItemCreate) -> Item:
+def create_item(payload: ItemCreate, request: Request) -> Item:
     item = storage.add(payload)
-    print(f"Створено запис {item.id}")
+    log_event("item.created", request_id=request.state.request_id, item_id=item.id)
     return item
 
 

@@ -18,11 +18,24 @@ curl -fsS http://127.0.0.1:8000/health
 
 ## Де логи
 
+Сервіс пише JSON у stdout. Локально запустіть `make run > service.log 2>&1`.
+У події `request` поле `request_id` збігається з заголовком `X-Request-ID`.
+Для 5xx шукайте рівень `error`, а для винятків також поле `exception`.
+
 ```bash
 docker logs --tail 100 helpdesk
 ```
 
-Після успішного старту шукайте `Application startup complete.`
+Після старту шукайте `service.start`. В іншому терміналі перевірте стан сервісу.
+
+```bash
+python tools/healthcheck.py http://127.0.0.1:8000
+curl -fsS http://127.0.0.1:8000/metrics
+```
+
+Код виходу 0 означає, що `/health` повернув 200. За іншого коду перевірте
+порт і логи запуску. Якщо сервіс відповідає, порівняйте приріст `errors_total`
+і `requests_total` за [правилами SLO](slo.md).
 
 ## Як відкотити реліз
 
