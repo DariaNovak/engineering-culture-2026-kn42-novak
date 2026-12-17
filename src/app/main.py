@@ -73,7 +73,9 @@ def health() -> dict[str, str]:
 
 
 @app.get("/items", response_model=list[Item])
-def list_items(status: ItemStatus | None = None, sort: str = "created_at") -> list[Item]:
+def list_items(
+    status: ItemStatus | None = None, sort: str = "created_at", q: str = ""
+) -> list[Item]:
     newest_first = sort.startswith("-")
     if sort.lstrip("-") != "created_at":
         raise HTTPException(status_code=422, detail="Сортувати можна лише за created_at")
@@ -81,6 +83,9 @@ def list_items(status: ItemStatus | None = None, sort: str = "created_at") -> li
     items = storage.list_all()
     if status is not None:
         items = [item for item in items if item.status == status]
+    if q:
+        query = q.casefold()
+        items = [item for item in items if query in item.title.casefold()]
     # id як другий ключ: дві заявки, створені в ту саму мікросекунду, однаково
     # розвертаються при sort=-created_at.
     return sorted(items, key=lambda item: (item.created_at, item.id), reverse=newest_first)
